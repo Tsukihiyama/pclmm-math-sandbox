@@ -15,12 +15,13 @@ pub mod v2_math {
         input_x: f64,
         fee_percentage: f64,
     ) -> f64 {
-        todo!("Implement V2 swap logic")
+        (reserve_y * input_x * (1.0 - fee_percentage))
+            / (reserve_x + input_x * (1.0 - fee_percentage))
     }
 
     /// Calculates the active capital (L) for a given k and price range.
     pub fn calculate_active_capital(k: f64, p_lower: f64, p_upper: f64) -> f64 {
-        todo!("Implement active capital formula")
+        ((k / p_lower).sqrt() - (k / p_upper).sqrt()) / 2f64
     }
 }
 
@@ -33,13 +34,16 @@ pub mod v3_math {
         p_a: f64,
         p_b: f64,
     ) -> (f64, f64) {
-        todo!("Implement V3 real reserves")
+        let x_real = l_depth / (current_price.sqrt()) - l_depth / (p_b.sqrt());
+        let y_real = l_depth * (current_price.sqrt() - p_a.sqrt());
+        (x_real, y_real)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::v2_math::*;
+    use super::v3_math::*;
 
     #[test]
     fn test_v2_swap() {
@@ -60,11 +64,37 @@ mod tests {
 
     #[test]
     fn test_active_capital() {
-        todo!("Implement test for active capital")
+        let k = 1_000_000_000_000.0;
+        let p_lower = 0.99;
+        let p_upper = 1.01;
+
+        let output = calculate_active_capital(k, p_lower, p_upper);
+        // Assert that the active capital is approximately 5000.31
+        assert!(
+            (output - 5000.31).abs() < 0.01,
+            "Expected ~5000.31, got {}",
+            output
+        );
     }
 
     #[test]
     fn test_real_reserves() {
-        todo!("Implement test for real reserves")
+        let l_depth = 1_000_000.0;
+        let current_price = 1.0;
+        let p_a = 0.99;
+        let p_b = 1.01;
+
+        let (x_output, y_output) = calculate_real_reserves(l_depth, current_price, p_a, p_b);
+        // Assert that the real reserves are approximately 4962.80 for X and 5012.56 for Y
+        assert!(
+            (x_output - 4962.80).abs() < 0.01,
+            "Expected ~4962.80, got {}",
+            x_output
+        );
+        assert!(
+            (y_output - 5012.56).abs() < 0.01,
+            "Expected ~5012.56, got {}",
+            y_output
+        );
     }
 }
